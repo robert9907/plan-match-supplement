@@ -75,6 +75,33 @@ export function SarahWidget() {
   const [error, setError] = useState<string | null>(null);
   const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.innerWidth < 640);
   const listRef = useRef<HTMLDivElement>(null);
+  // Height of the Results page's fixed Compare bar (.action-bar), 0 when absent.
+  // The closed Sarah button floats above it so it never covers Compare.
+  const [barH, setBarH] = useState(0);
+
+  useEffect(() => {
+    let ro: ResizeObserver | null = null;
+    let watched: Element | null = null;
+    const sync = () => {
+      const bar = document.querySelector('.action-bar');
+      if (bar !== watched) {
+        ro?.disconnect();
+        watched = bar;
+        if (bar && typeof ResizeObserver !== 'undefined') {
+          ro = new ResizeObserver(() => setBarH(bar.getBoundingClientRect().height));
+          ro.observe(bar);
+        }
+      }
+      setBarH(bar ? bar.getBoundingClientRect().height : 0);
+    };
+    sync();
+    const mo = new MutationObserver(sync);
+    mo.observe(document.body, { childList: true, subtree: true });
+    return () => {
+      mo.disconnect();
+      ro?.disconnect();
+    };
+  }, []);
 
   useEffect(() => {
     const onResize = () => setNarrow(window.innerWidth < 640);
@@ -134,7 +161,7 @@ export function SarahWidget() {
         style={{
           position: 'fixed',
           right: 16,
-          bottom: 16,
+          bottom: barH > 0 ? barH + 12 : 16,
           zIndex: 50,
           display: 'flex',
           alignItems: 'center',
