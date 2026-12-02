@@ -4896,3 +4896,29 @@ textarea {
   .snap-ring, .snap-tick { stroke-dashoffset: 0; }
 }
 .scan-back-hint { max-width: 300px; text-align: center; color: rgba(255, 255, 255, 0.85); font-size: 15px; line-height: 1.4; }
+
+/* ── Up-front health screen (About, underwritten prompts) ── */
+.uw-screen {
+  border: 1.5px solid var(--amber-border);
+  background: var(--amber-bg);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  margin: 12px 0;
+  animation: slideIn 0.25s ease;
+}
+.uw-title { font-size: 15px; font-weight: 700; color: var(--navy); margin-bottom: 4px; }
+.uw-body { font-size: 14px; line-height: 1.55; color: var(--navy); margin: 0 0 10px; }
+.uw-q { padding: 10px 0; border-top: 1px solid var(--amber-border); }
+.uw-q-text { font-size: 15px; line-height: 1.5; color: var(--navy); margin-bottom: 8px; }
+.uw-stop {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--red-bg);
+  border: 1px solid var(--red-border);
+  color: var(--red-text);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.uw-stop-actions { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; }
+.uw-stop-actions .cross-sell-cta { font-size: 14px; }
