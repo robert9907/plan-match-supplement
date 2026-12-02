@@ -186,7 +186,11 @@ const EMPTY_STATE: FlowState = {
 const FlowContext = createContext<FlowContextValue | null>(null);
 
 export function FlowProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<FlowState>(EMPTY_STATE);
+  // ?zip=27707 from the GenerationHealth.me hero ZIP box: start with it filled.
+  const [state, setState] = useState<FlowState>(() => {
+    const z = typeof window === 'undefined' ? '' : new URLSearchParams(window.location.search).get('zip') ?? '';
+    return /^\d{5}$/.test(z) ? { ...EMPTY_STATE, zip: z } : EMPTY_STATE;
+  });
 
   const setPrompt = useCallback((prompt: PromptReason) => {
     setState((s) => ({ ...s, prompt }));

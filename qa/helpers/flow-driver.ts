@@ -29,7 +29,16 @@ export type ScreenName =
 
 /** Click a `.chip` button by its exact visible label. */
 async function chip(page: Page, label: string): Promise<void> {
-  await page.locator('button.chip', { hasText: new RegExp(`^${label}$`) }).first().click();
+  await page.locator('button.chip:not(.uw-chip)', { hasText: new RegExp(`^${label}$`) }).first().click();
+}
+
+/** Underwritten prompts show three up-front health questions; personas answer No. */
+async function answerKnockouts(page: Page): Promise<void> {
+  const qs = page.locator('.uw-q');
+  const n = await qs.count();
+  for (let i = 0; i < n; i++) {
+    await qs.nth(i).locator('button.uw-chip', { hasText: /^No$/ }).click();
+  }
 }
 
 export async function openAbout(page: Page, baseURL: string): Promise<void> {
@@ -40,6 +49,7 @@ export async function openAbout(page: Page, baseURL: string): Promise<void> {
 /** Fill everything About asks for. Does not click Continue. */
 export async function fillAbout(page: Page, persona: Persona): Promise<void> {
   await chip(page, persona.prompt);
+  await answerKnockouts(page);
   await page.getByLabel('Birth month').selectOption(persona.dobMonth);
   await page.getByLabel('Birth day').selectOption(persona.dobDay);
   await page.getByLabel('Birth year').selectOption(persona.dobYear);

@@ -65,6 +65,24 @@ const PROMPT_EXPLAINERS: Record<Exclude<PromptReason, null>, { icon: string; tex
 
 const SHOW_MA_CROSSSELL: PromptReason[] = ['Exploring', 'Leaving MA', 'Switching plans'];
 
+// Up-front health screen for anyone outside Open Enrollment. These are the
+// conditions nearly every Medigap carrier in NC/TX/GA declines on, so a "yes"
+// stops the flow before rates and an application instead of after.
+const KNOCKOUTS: { key: string; text: string }[] = [
+  {
+    key: 'treatment',
+    text: 'In the last 2 years, have you been treated for cancer (other than basal-cell skin cancer), or had a heart attack, stroke or heart surgery?',
+  },
+  {
+    key: 'care',
+    text: 'Do you use oxygen, need kidney dialysis, use a wheelchair, or live in a nursing home or get home health care?',
+  },
+  {
+    key: 'diagnosis',
+    text: 'Have you been diagnosed with Alzheimer’s or dementia, ALS, COPD or emphysema, or congestive heart failure?',
+  },
+];
+
 const MONTH_OPTIONS = [
   { value: '01', label: 'January' },
   { value: '02', label: 'February' },
@@ -103,8 +121,15 @@ export function About() {
     flow.zip.length === 5 ? deriveLicensedStateOrUndefined(flow.zip) : undefined;
   const unlicensed = flow.zip.length === 5 && licensedZipState === undefined;
 
+  const [knockouts, setKnockouts] = useState<Record<string, 'y' | 'n'>>({});
+  const underwritten = flow.prompt !== null && flow.prompt !== 'Turning 65';
+  const knockedOut = underwritten && KNOCKOUTS.some((k) => knockouts[k.key] === 'y');
+  const knockoutsDone = !underwritten || KNOCKOUTS.every((k) => knockouts[k.key] !== undefined);
+
   const canContinue =
     flow.prompt !== null &&
+    knockoutsDone &&
+    !knockedOut &&
     flow.dob.month !== '' &&
     flow.dob.day !== '' &&
     flow.dob.year !== '' &&
@@ -173,6 +198,53 @@ export function About() {
         <div className="green-explainer">
           <span className="ge-check">{PROMPT_EXPLAINERS[flow.prompt].icon}</span>
           <span className="ge-text">{PROMPT_EXPLAINERS[flow.prompt].text}</span>
+        </div>
+      )}
+
+      {underwritten && (
+        <div className="uw-screen" role="region" aria-label="Health questions">
+          <div className="uw-title">Before we go further: health questions</div>
+          <p className="uw-body">
+            Outside your first 6 months on Part B, Medicare Supplement carriers can turn you down for health reasons.
+            Three quick yes-or-no questions tell us whether applying makes sense.
+            {flow.prompt === 'Leaving MA' &&
+              ' If you joined Medicare Advantage for the first time less than 12 months ago, you may not need to answer these — call Rob.'}
+          </p>
+          {KNOCKOUTS.map((k, i) => (
+            <div key={k.key} className="uw-q">
+              <div className="uw-q-text">
+                {i + 1}. {k.text}
+              </div>
+              <div className="chip-row">
+                {(['n', 'y'] as const).map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    className={`chip uw-chip${knockouts[k.key] === v ? " sel" : ""}`}
+                    aria-pressed={knockouts[k.key] === v}
+                    onClick={() => setKnockouts((s) => ({ ...s, [k.key]: v }))}
+                  >
+                    {v === 'y' ? 'Yes' : 'No'}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+          {knockedOut && (
+            <div className="uw-stop" role="alert">
+              <strong>A Medicare Supplement likely isn’t available to you right now.</strong> With a “yes” above, most
+              carriers decline the application. A Medicare Advantage plan can’t turn you down for your health, and Rob
+              can check whether any guaranteed-issue right applies to you.
+              <div className="uw-stop-actions">
+                <a className="cross-sell-cta" href="https://planmatch.generationhealth.me" target="_blank" rel="noreferrer">
+                  See Medicare Advantage options →
+                </a>
+                <a className="cross-sell-cta" href="tel:+18287613326">
+                  Call Rob · (828) 761-3326
+                </a>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
