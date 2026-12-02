@@ -1,0 +1,20 @@
+# Builds the plan-match-supplement image for Google Cloud Run.
+# Run by .github/workflows/deploy-gcp.yml on every push to main.
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - -f
+      - Dockerfile.gcp
+      - --build-arg
+      - VITE_SUPABASE_ANON_KEY=${_VKEY}
+      - -t
+      - us-east1-docker.pkg.dev/pivotal-surfer-513601-a1/agentbase/plan-match-supplement:${_TAG}
+      - .
+images:
+  - us-east1-docker.pkg.dev/pivotal-surfer-513601-a1/agentbase/plan-match-supplement:${_TAG}
+substitutions:
+  _VKEY: sb_publishable_E4D8TEBQYk6qBDd1Yh9JRg_MU6D-IwZ
+  _TAG: manual
+options:
+  logging: CLOUD_LOGGING_ONLY

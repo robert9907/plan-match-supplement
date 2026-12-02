@@ -1,0 +1,44 @@
+# Publishes main to the live site on Google Cloud Run (same as plan-match,
+# AgentBase and Command Center). Before this, every deploy was manual, so
+# merged PRs never went live on their own.
+# Keyless auth: GitHub OIDC -> Workload Identity Federation -> gh-deployer SA,
+# restricted to this repo's main branch (provider "plan-match-supplement").
+name: Deploy to Google Cloud
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+concurrency:
+  group: deploy-gcp
+  cancel-in-progress: false
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/640236353459/locations/global/workloadIdentityPools/github/providers/plan-match-supplement
+          service_account: gh-deployer@pivotal-surfer-513601-a1.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Check the Cloud Run service exists
+        # Fails instead of quietly creating a second, unused service.
+        run: gcloud run services describe plan-match-supplement --project pivotal-surfer-513601-a1 --region us-east1 --format='value(status.url)'
+      - name: Build image
+        run: |
+          SHA=${GITHUB_SHA::7}
+          ID=$(gcloud builds submit --project pivotal-surfer-513601-a1 --config cloudbuild.gcp.yaml \
+            --substitutions _TAG=$SHA --async --format='value(id)' .)
+          echo "build $ID"
+          while true; do
+            S=$(gcloud builds describe "$ID" --project pivotal-surfer-513601-a1 --format='value(status)')
+            case "$S" in SUCCESS) break;; QUEUED|WORKING|PENDING) sleep 15;; *) echo "build $S"; gcloud builds log "$ID" --project pivotal-surfer-513601-a1 | tail -80 || true; exit 1;; esac
+          done
+      - name: Deploy to Cloud Run
+        run: |
+          gcloud run deploy plan-match-supplement --project pivotal-surfer-513601-a1 --region us-east1 \
+            --image us-east1-docker.pkg.dev/pivotal-surfer-513601-a1/agentbase/plan-match-supplement:${GITHUB_SHA::7} --quiet
