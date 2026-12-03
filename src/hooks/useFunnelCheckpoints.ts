@@ -3,7 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { useFlow } from '../context/FlowContext';
 import { SUPPLEMENT_CHECKPOINTS } from '../lib/funnelCatalog';
 import { cp, initFunnelTracking, installAutoCapture, setFunnelStep } from '../lib/funnelTracking';
-import { isDevOrigin, logPlanMatchEvent } from '../lib/analytics';
+import { isDevOrigin, logPlanMatchEvent, logPmContacted } from '../lib/analytics';
 
 initFunnelTracking({
   product: 'supplement',
@@ -33,6 +33,21 @@ export function useFunnelCheckpoints(): void {
     cp('app_loaded');
   }, []);
 
+  // Every call / text tap anywhere in the app (Results, Handshake, Sarah,
+  // the health-question stop, the explainer) counts as "Contacted Rob" in
+  // Command Center. Before this only the action_taken checkpoint fired, and
+  // Command Center's Contacted row reads pm_contacted — so Supplement read 0.
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      const a = (e.target as Element | null)?.closest?.('a[href^="tel:"], a[href^="sms:"]');
+      if (!a) return;
+      logPmContacted(a.getAttribute('href')!.startsWith('sms:') ? 'text' : 'call');
+    };
+    document.addEventListener('click', onClick, true);
+    return () => document.removeEventListener('click', onClick, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   useEffect(() => {
     setFunnelStep(ROUTE_STEP[pathname] ?? pathname);
     switch (pathname) {
@@ -43,7 +58,7 @@ export function useFunnelCheckpoints(): void {
       case '/health': cp('health_shown', { skipped_providers: f.providers.length === 0 }); break;
       case '/results': cp('results_shown'); break;
       case '/apply': cp('apply_shown'); break;
-      case '/submitted': cp('action_taken', { method: 'submitted' }); break;
+      case '/submitted': logPmContacted('application'); break;
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
