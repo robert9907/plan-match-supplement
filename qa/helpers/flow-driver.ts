@@ -76,8 +76,8 @@ export async function settleRates(page: Page): Promise<void> {
 }
 
 export async function continueFromRates(page: Page, _persona: Persona): Promise<void> {
-  // One label for every persona: the rates page hands off to the quote flow.
-  const label = /Continue to see your quotes/i;
+  // Shopper label, or the broker labels once the gold star is unlocked.
+  const label = /Continue to see your quotes|Continue to medications|guaranteed[\s-]issue plans/i;
   await page.locator('button.btn', { hasText: label }).first().click();
 }
 

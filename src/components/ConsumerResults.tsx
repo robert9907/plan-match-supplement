@@ -196,6 +196,36 @@ export function ConsumerResults() {
       </button>
 
       <RateSourceDisclosure />
+
+      <div className="disclaimer">
+        <strong>About these results:</strong> Qualification scores and estimated premiums are based on publicly available
+        underwriting guidelines, CMS Plan Finder data, and predicted rate class. They are not guarantees. Final acceptance
+        and rates are determined by each carrier's underwriting department. Exact quote provided before enrollment.
+        <br />
+        <br />
+        <strong>We do not offer every plan available in your area.</strong> See the{' '}
+        <a
+          href="https://www.medicare.gov/medigap-supplemental-insurance-plans/"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Medicare Plan Finder
+        </a>{' '}
+        or call 1-800-MEDICARE for information on all of your options. This tool does not provide medical
+        advice. Medicare Supplement plans do not cover prescription drugs. You'll need a separate standalone Part D
+        prescription drug plan to cover your medications.
+        <br />
+        <br />
+        <a
+          className="cross-sell-cta"
+          href="https://planmatch.generationhealth.me"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Compare Part D options →
+        </a>
+      </div>
+
       <MedigapDisclosures />
     </Frame>
   );
