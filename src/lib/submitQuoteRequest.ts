@@ -18,7 +18,7 @@ export async function submitQuoteRequest(
     email: flow.application.email,
     zip: flow.zip,
     product: 'supplement' as const,
-    carrier: 'Quote request',
+    carrier: 'Pending broker quote',
     planLetter: 'G' as const,
     qualificationScore: sc?.overall ?? null,
     rateClassPredicted: null,
