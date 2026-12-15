@@ -11,7 +11,7 @@ import { useFlow } from '../context/FlowContext';
 import { stateForZip } from '../lib/medsupRates';
 import { BackRow, Frame } from './Frame';
 import { RateSourceDisclosure } from './RateSourceDisclosure';
-import { RateProjectionWidget } from './RateProjectionWidget';
+import { RateRange } from './RateRange';
 import { DentalExplainer } from './DentalExplainer';
 
 export function RateProjection() {
@@ -48,16 +48,11 @@ export function RateProjection() {
           Here's what Plan G <em>costs you</em> over time.
         </h1>
         <div className="sub-text">
-          Toggle gender, slide your age, and pick carriers from the ranked list to compare. The
-          lowest 20-year total is not always the lowest-premium carrier today.
+          Slide your age to see the lowest available Plan G premium. For your exact carrier and
+          rate, a licensed local broker prepares your quotes, not a call center.
         </div>
 
-        <RateProjectionWidget
-          state={state}
-          zip={flow.zip}
-          initialGender={initialGender}
-          initialAge={initialAge}
-        />
+        <RateRange state={state} initialGender={initialGender} initialAge={initialAge} />
 
         {/* Appointment + not-a-quote disclosure.
             MOVED HERE from inside RateProjectionWidget on 2026-09-18. It used
@@ -71,7 +66,7 @@ export function RateProjection() {
         <RateSourceDisclosure />
 
         <button className="btn" onClick={onContinue} type="button">
-          {flow.isOep ? 'See your guaranteed-issue plans →' : 'Continue to medications →'}
+          Continue to see your quotes →
         </button>
 
         {/* NAIC Medicare Supplement Insurance Minimum Standards Model Act §13
@@ -94,9 +89,8 @@ export function RateProjection() {
           rate-setting methodologies: <em>attained-age-rated</em> (premium increases
           each year as you age), <em>issue-age-rated</em> (premium is fixed at the
           age you enrolled), or <em>community-rated</em> (same premium regardless
-          of age). Each carrier files its own methodology, so the rate-projection
-          curve above blends all three. Actual carrier-specific rate types are
-          labeled next to each carrier on the Results screen.
+          of age). Each carrier files its own methodology, so the lowest-premium
+          line above blends all three. Your broker will confirm the rate type for your quotes.
           {/* The sample range and the carrier list below are North Carolina
               filings. Showing them to a TX or GA applicant under the words "in
               your state" is a misleading comparison under NAIC Model Act §22 —
@@ -105,9 +99,7 @@ export function RateProjection() {
           {state === 'NC' && (
             <>
               {' '}Sample Plan G quotes for a 65-year-old non-tobacco applicant in North
-              Carolina typically fall in the $115–$180/month range from carriers such as
-              Cigna, Humana, Mutual of Omaha, Blue Cross NC, and
-              Anthem. Community-rated filings are typical in North Carolina.
+              Carolina typically fall in the $115–$180/month range. Community-rated filings are typical in North Carolina.
             </>
           )}
         </div>
