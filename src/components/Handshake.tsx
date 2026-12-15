@@ -6,6 +6,29 @@ export function Handshake() {
   const navigate = useNavigate();
   const flow = useFlow();
 
+  if (flow.quoteRequested && !flow.selectedCarrier) {
+    const first = flow.application.firstName || 'there';
+    return (
+      <Frame tag="QUOTE REQUEST" hideDots>
+        <div className="success-icon">
+          <svg viewBox="0 0 24 24">
+            <path d="M20 6L9 17l-5-5" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </div>
+        <h1 className="headline" style={{ textAlign: 'center' }}>
+          Request <em>received.</em>
+        </h1>
+        <div className="sub-text" style={{ textAlign: 'center' }}>
+          Thanks, {first}. Robert Simm, your licensed North Carolina broker, is reviewing your
+          answers and will send your personalized quotes. Questions? Call (828) 761-3326.
+        </div>
+        <div className="sub-text" style={{ textAlign: 'center', fontSize: 12 }}>
+          Robert Simm · NPN #10447418 · GenerationHealth.me
+        </div>
+      </Frame>
+    );
+  }
+
   if (!flow.selectedCarrier) {
     return (
       <Frame tag="APPLICATION" hideDots>

@@ -88,6 +88,12 @@ export interface FlowState {
 
   // Application
   application: ApplicationData;
+
+  // Broker unlock (gold star on /rates). Locked = shoppers see a price range
+  // and request quotes; unlocked = the full carrier-by-carrier tool.
+  brokerMode: boolean;
+  // Set once a shopper's quote request has reached AgentBase.
+  quoteRequested: boolean;
 }
 
 interface FlowContextValue extends FlowState {
@@ -108,6 +114,8 @@ interface FlowContextValue extends FlowState {
   setScoring: (s: ScoringResult) => void;
   selectCarrier: (c: CarrierResult, plan: 'G' | 'N') => void;
   updateApplication: (patch: Partial<ApplicationData>) => void;
+  setBrokerMode: (on: boolean) => void;
+  markQuoteRequested: () => void;
   toggleAuthCheck: (index: 0 | 1 | 2 | 3 | 4) => void;
   sign: () => void;
   age: number;
@@ -179,6 +187,8 @@ const EMPTY_STATE: FlowState = {
   selectedCarrier: null,
   selectedPlan: 'G',
   application: emptyApplication(),
+  brokerMode: false,
+  quoteRequested: false,
 };
 
 // ─── Provider ────────────────────────────────────────────────────
@@ -263,6 +273,9 @@ export function FlowProvider({ children }: { children: ReactNode }) {
     setState((s) => ({ ...s, selectedCarrier: carrier, selectedPlan: plan }));
   }, []);
 
+  const setBrokerMode = useCallback((brokerMode: boolean) => setState((s) => ({ ...s, brokerMode })), []);
+  const markQuoteRequested = useCallback(() => setState((s) => ({ ...s, quoteRequested: true })), []);
+
   const updateApplication = useCallback((patch: Partial<ApplicationData>) => {
     setState((s) => ({ ...s, application: { ...s.application, ...patch } }));
   }, []);
@@ -299,7 +312,7 @@ export function FlowProvider({ children }: { children: ReactNode }) {
     }));
   }, []);
 
-  const reset = useCallback(() => setState(EMPTY_STATE), []);
+  const reset = useCallback(() => setState((s) => ({ ...EMPTY_STATE, brokerMode: s.brokerMode })), []);
 
   const age = useMemo(() => computeAge(state.dob), [state.dob]);
   const isOep = state.prompt === 'Turning 65';
@@ -323,6 +336,8 @@ export function FlowProvider({ children }: { children: ReactNode }) {
     setScoring,
     selectCarrier,
     updateApplication,
+    setBrokerMode,
+    markQuoteRequested,
     toggleAuthCheck,
     sign,
     age,

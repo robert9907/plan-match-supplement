@@ -130,6 +130,8 @@ export interface MockOptions {
    * path on the health screen. Off by default.
    */
   failRates?: boolean;
+  /** Broker passkey star reports 'unlocked' (walks the original carrier flow). */
+  brokerUnlocked?: boolean;
 }
 
 /**
@@ -236,6 +238,18 @@ export async function installApiMocks(
   await page.route('**/api/library/npi-search*', async (route) => {
     log.urls.push(route.request().url());
     return json(route, { ok: true, providers: PROVIDERS, results: PROVIDERS });
+  });
+
+  // ── Broker star iframe (planmatch.generationhealth.me/broker-star.html) ───
+  // Locked by default (shopper view); brokerUnlocked reports 'unlocked' to the
+  // parent exactly as the real passkey page does, to walk the carrier flow.
+  await page.route('**/broker-star.html*', async (route) => {
+    const state = opts.brokerUnlocked ? 'unlocked' : 'locked';
+    return route.fulfill({
+      status: 200,
+      contentType: 'text/html',
+      body: `<!doctype html><script>parent.postMessage({gh:'broker-star',state:'${state}'},'*')</script>`,
+    });
   });
 
   // ── Application submission ───────────────────────────────────────────────

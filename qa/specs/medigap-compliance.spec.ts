@@ -192,7 +192,7 @@ test.describe('Medigap compliance sweep', () => {
   test('apply — TCPA consent, MBI handling and submission payload', async ({ page, baseURL }) => {
     test.setTimeout(180_000);
     const persona = PERSONAS.find((p) => p.id === 'underwritten-nc')!;
-    const log: RequestLog = await installApiMocks(page, persona);
+    const log: RequestLog = await installApiMocks(page, persona, { brokerUnlocked: true });
 
     try {
       await driveToResults(page, persona, baseURL!, async () => {});
@@ -253,6 +253,37 @@ test.describe('Medigap compliance sweep', () => {
       `apply: ${hard.length} failing check(s)\n` +
         hard.map((f) => `  [${f.screen}] ${f.rule} — ${f.detail}`).join('\n'),
     ).toBe(0);
+  });
+
+  // ─── Shopper quote request ───────────────────────────────────────────────
+  // Locked (shopper) view: results show a price RANGE and a contact form, never
+  // a carrier name or a per-carrier price, and the request that reaches
+  // AgentBase carries TCPA consent and no MBI.
+  test('shopper — quote request carries consent, no MBI, no carrier list', async ({ page, baseURL }) => {
+    test.setTimeout(180_000);
+    const persona = PERSONAS.find((p) => p.id === 'underwritten-nc')!;
+    const log: RequestLog = await installApiMocks(page, persona);
+    await driveToResults(page, persona, baseURL!, async () => {});
+
+    const text = await pageText(page);
+    expect(text, 'results should show a range').toMatch(/Your estimated Plan G range/i);
+    expect(text, 'shopper view must not list carriers').not.toMatch(/Mutual of Omaha|Aetna|Humana|Cigna|Blue Cross/i);
+
+    await page.locator('input[placeholder="First name"]').fill('Test');
+    await page.locator('input[placeholder="Last name"]').fill('Shopper');
+    await page.locator('input[placeholder="Mobile phone"]').fill('9195550123');
+    await page.locator('input[placeholder="Email"]').fill('test@example.com');
+    const send = page.locator('button.btn', { hasText: /Send my information/i });
+    expect(await send.isDisabled(), 'send must stay disabled until TCPA consent is ticked').toBe(true);
+    await page.locator('.auth-check').first().click();
+    await send.click();
+    await expect(page.locator('h1')).toContainText(/Request/i, { timeout: 15_000 });
+
+    const body = log.enrollBodies[0] as Record<string, unknown>;
+    expect(body.requestType).toBe('quote_request');
+    expect(body.mbiNumber).toBe('');
+    expect((body.authChecks as boolean[])[4]).toBe(true);
+    expect(body.tcpaConsentAt).toBeTruthy();
   });
 
 });
