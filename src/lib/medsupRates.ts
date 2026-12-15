@@ -102,19 +102,13 @@ interface RatesResponse {
   error?: string;
 }
 
-// Rates are served only to a broker who has passed the fingerprint star: the
-// Plan Match endpoint checks the signed unlock cookie (credentials required).
-const RATES_URL = 'https://planmatch.generationhealth.me/api/broker-unlock/supp-rates';
-
 export async function fetchMedsupCarriers(
   state: string,
   signal?: AbortSignal,
 ): Promise<MedsupCarrier[]> {
-  const resp = await fetch(`${RATES_URL}?state=${encodeURIComponent(state)}`, {
+  const resp = await fetch(`/api/medsup-rates?state=${encodeURIComponent(state)}`, {
     signal,
-    credentials: 'include',
   });
-  if (resp.status === 401) throw new Error('locked');
   if (!resp.ok) {
     throw new Error(`Rate fetch failed (${resp.status})`);
   }
