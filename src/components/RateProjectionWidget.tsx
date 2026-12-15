@@ -486,6 +486,10 @@ export function RateProjectionWidget({
             <span key={a}>{a}</span>
           ))}
         </div>
+        <div className="sub-text" style={{ fontSize: 12, marginTop: 8 }}>
+          All rates are sourced from Medicare Plan Finder (Medicare.gov) and may vary by ZIP code,
+          age, tobacco use and underwriting.
+        </div>
       </div>
 
       <div className="ms-cards">
