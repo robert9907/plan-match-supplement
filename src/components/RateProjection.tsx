@@ -71,6 +71,7 @@ export function RateProjection() {
             />
           </>
         ) : (
+          <>
           <div className="sub-text">
             Your personalized Plan G projection comes from a licensed local broker — not a call
             center. Call (828) 761-3326 or continue and we'll match you with plans.
@@ -103,6 +104,7 @@ export function RateProjection() {
               </div>
             </div>
           </div>
+          </>
         )}
 
         {/* Appointment + not-a-quote disclosure.
