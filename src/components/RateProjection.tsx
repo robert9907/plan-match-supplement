@@ -10,6 +10,7 @@ import { useCallback, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useFlow } from '../context/FlowContext';
 import { stateForZip } from '../lib/medsupRates';
+import { PROJECTION_AGES } from '../lib/projectionStats';
 import { BackRow, Frame } from './Frame';
 import { RateSourceDisclosure } from './RateSourceDisclosure';
 import { RateProjectionWidget } from './RateProjectionWidget';
@@ -22,6 +23,7 @@ export function RateProjection() {
   // Rates are locked for the public. They load only after the broker's
   // fingerprint star reports 'unlocked' (server-verified passkey).
   const [unlocked, setUnlocked] = useState(false);
+  const [lockedAgeIdx, setLockedAgeIdx] = useState(0);
   const onStar = useCallback((s: StarState) => setUnlocked(s === 'unlocked'), []);
 
   // Guard: this page seeds the widget from flow state set in About. If the
@@ -72,6 +74,34 @@ export function RateProjection() {
           <div className="sub-text">
             Your personalized Plan G projection comes from a licensed local broker — not a call
             center. Call (828) 761-3326 or continue and we'll match you with plans.
+          </div>
+          <div className="gh-ms">
+            <div className="ms-slider-wrap">
+              <div className="ms-age-display">
+                Your age: <strong>{PROJECTION_AGES[lockedAgeIdx]}</strong>
+              </div>
+              <input
+                type="range"
+                className="ms-slider"
+                min={0}
+                max={PROJECTION_AGES.length - 1}
+                step={1}
+                value={lockedAgeIdx}
+                onChange={(e) => setLockedAgeIdx(parseInt(e.target.value, 10))}
+                style={
+                  { ['--pct' as string]: `${(lockedAgeIdx / (PROJECTION_AGES.length - 1)) * 100}%` } as React.CSSProperties
+                }
+              />
+              <div className="ms-age-marks">
+                {PROJECTION_AGES.map((a) => (
+                  <span key={a}>{a}</span>
+                ))}
+              </div>
+              <div className="sub-text" style={{ fontSize: 12, marginTop: 8 }}>
+                All rates are sourced from Medicare Plan Finder (Medicare.gov) and may vary by ZIP
+                code, age, tobacco use and underwriting.
+              </div>
+            </div>
           </div>
         )}
 
