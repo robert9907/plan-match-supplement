@@ -75,10 +75,9 @@ export async function settleRates(page: Page): Promise<void> {
   await page.waitForTimeout(400);
 }
 
-export async function continueFromRates(page: Page, persona: Persona): Promise<void> {
-  // Matches both spellings: the button says "guaranteed-issue plans" and the
-  // hyphen is what makes it the statutory term rather than a promise.
-  const label = persona.oep ? /guaranteed[\s-]issue plans/i : /Continue to medications/i;
+export async function continueFromRates(page: Page, _persona: Persona): Promise<void> {
+  // One label for every persona: the rates page hands off to the quote flow.
+  const label = /Continue to see your quotes/i;
   await page.locator('button.btn', { hasText: label }).first().click();
 }
 
