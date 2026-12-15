@@ -102,6 +102,10 @@ interface EnrollPayload {
   rateRangeLow?: number | null;
   rateRangeHigh?: number | null;
 
+  /** 'quote_request' = a shopper asking the broker for quotes: no carrier,
+   *  MBI, PIN or signature. Only contact info + TCPA consent (index 4). */
+  requestType?: 'quote_request';
+
   // Medicare
   mbiNumber: string;
   securityPin: string;
@@ -332,6 +336,24 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
 function validate(p: Partial<EnrollPayload>): ValidationError[] {
   const errors: ValidationError[] = [];
+
+  if (p.requestType === 'quote_request') {
+    if (!Array.isArray(p.authChecks) || p.authChecks.length !== 5 || p.authChecks[4] !== true) {
+      errors.push({ field: 'authChecks', message: 'Communication consent is required.' });
+    }
+    if (!p.firstName?.trim() || !p.lastName?.trim()) {
+      errors.push({ field: 'name', message: 'First and last name required.' });
+    }
+    if (!p.phone || p.phone.replace(/\D/g, '').length < 10) {
+      errors.push({ field: 'phone', message: 'Valid mobile phone required.' });
+    }
+    if (!p.email || !/.+@.+\..+/.test(p.email)) {
+      errors.push({ field: 'email', message: 'Valid email required.' });
+    }
+    const ageErrQ = validateDobAndAge(p.dobYear, p.dobMonth, p.dobDay);
+    if (ageErrQ) errors.push(ageErrQ);
+    return errors;
+  }
 
   if (
     !Array.isArray(p.authChecks) ||
@@ -1116,7 +1138,9 @@ async function bridgeToAgentBase(
       medications: medsForSync,
       providers: provsForSync,
       plansCompared: p.planLetter ? [`Plan ${p.planLetter}`] : [],
-      recommendation: p.carrier
+      recommendation: p.requestType === 'quote_request'
+        ? 'Quote request — broker to send quotes'
+        : p.carrier
         ? `${p.carrier}${p.planLetter ? ` — Plan ${p.planLetter}` : ''}`
         : null,
       notes: ['Source: Plan Match Supplemental'],
@@ -1179,9 +1203,13 @@ async function notifyCustomerBySms(p: EnrollPayload): Promise<void> {
 
   const firstName = (p.firstName || '').trim() || 'there';
   const body =
-    `Hi ${firstName} — we received your application for ${p.carrier} Plan ${p.planLetter}. ` +
-    `We're reviewing now and will be in touch within 10 minutes. ` +
-    `— GenerationHealth.me, (828) 761-3326`;
+    p.requestType === 'quote_request'
+      ? `Hi ${firstName} — we received your Medicare Supplement quote request. ` +
+        `Robert Simm will review your answers and send your personalized quotes. ` +
+        `— GenerationHealth.me, (828) 761-3326`
+      : `Hi ${firstName} — we received your application for ${p.carrier} Plan ${p.planLetter}. ` +
+        `We're reviewing now and will be in touch within 10 minutes. ` +
+        `— GenerationHealth.me, (828) 761-3326`;
 
   const base = agentbaseUrl.replace(/\/$/, '');
   const resp = await fetch(`${base}/api/send-sms`, {

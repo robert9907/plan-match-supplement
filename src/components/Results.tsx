@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useFlow } from '../context/FlowContext';
+import { ConsumerResults } from './ConsumerResults';
 import { scoreApplication, type CarrierResult, type ScoringResult } from '../lib/scoringEngine';
 import { lookupRates, prefetchRates } from '../lib/cmsPremiums';
 import {
@@ -83,7 +84,7 @@ function reasonForFactor(
   }
 }
 
-export function Results() {
+function BrokerResults() {
   const navigate = useNavigate();
   const flow = useFlow();
 
@@ -837,3 +838,10 @@ function DropSlot({
   );
 }
 
+
+// Shoppers get a qualification summary + quote request. The broker (gold star
+// unlocked on /rates) gets the original carrier-by-carrier results.
+export function Results() {
+  const flow = useFlow();
+  return flow.brokerMode ? <BrokerResults /> : <ConsumerResults />;
+}

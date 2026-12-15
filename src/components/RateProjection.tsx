@@ -6,17 +6,22 @@
 // on flow.isOep: OEP users skip Meds + Health straight to Results (same
 // bypass About.tsx implements), everyone else continues to Meds.
 
+import { useCallback } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useFlow } from '../context/FlowContext';
 import { stateForZip } from '../lib/medsupRates';
 import { BackRow, Frame } from './Frame';
 import { RateSourceDisclosure } from './RateSourceDisclosure';
 import { RateRange } from './RateRange';
+import { RateProjectionWidget } from './RateProjectionWidget';
+import { BrokerStar, type StarState } from './BrokerStar';
 import { DentalExplainer } from './DentalExplainer';
 
 export function RateProjection() {
   const navigate = useNavigate();
   const flow = useFlow();
+  const { setBrokerMode } = flow;
+  const onStar = useCallback((st: StarState) => setBrokerMode(st === 'unlocked'), [setBrokerMode]);
 
   // Guard: this page seeds the widget from flow state set in About. If the
   // user lands here without going through About (bookmark, refresh, external
@@ -43,16 +48,33 @@ export function RateProjection() {
     <Frame step={2}>
       <div className="rate-projection-page">
         <BackRow onClick={() => navigate('/')} />
-        <div className="step-label">Step 2 of 5 · Your rate projection</div>
+        <div className="step-label">Step 2 of 5 · Your rate projection <BrokerStar onState={onStar} />
+        </div>
         <h1 className="headline">
           Here's what Plan G <em>costs you</em> over time.
         </h1>
-        <div className="sub-text">
-          Slide your age to see the lowest available Plan G premium. For your exact carrier and
-          rate, a licensed local broker prepares your quotes, not a call center.
-        </div>
-
-        <RateRange state={state} initialGender={initialGender} initialAge={initialAge} />
+        {flow.brokerMode ? (
+          <>
+            <div className="sub-text">
+              Toggle gender, slide your age, and pick carriers from the ranked list to compare.
+              The lowest 20-year total is not always the lowest-premium carrier today.
+            </div>
+            <RateProjectionWidget
+              state={state}
+              zip={flow.zip}
+              initialGender={initialGender}
+              initialAge={initialAge}
+            />
+          </>
+        ) : (
+          <>
+            <div className="sub-text">
+              Slide your age to see the lowest available Plan G premium. For your exact carrier and
+              rate, a licensed local broker prepares your quotes, not a call center.
+            </div>
+            <RateRange state={state} initialGender={initialGender} initialAge={initialAge} />
+          </>
+        )}
 
         {/* Appointment + not-a-quote disclosure.
             MOVED HERE from inside RateProjectionWidget on 2026-09-18. It used
@@ -66,7 +88,11 @@ export function RateProjection() {
         <RateSourceDisclosure />
 
         <button className="btn" onClick={onContinue} type="button">
-          Continue to see your quotes →
+          {flow.brokerMode
+            ? flow.isOep
+              ? 'See your guaranteed-issue plans →'
+              : 'Continue to medications →'
+            : 'Continue to see your quotes →'}
         </button>
 
         {/* NAIC Medicare Supplement Insurance Minimum Standards Model Act §13
