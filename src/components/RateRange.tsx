@@ -136,7 +136,7 @@ export function RateRange({
           <g stroke="#e6ebf2">
             {ticks.map((t) => (<line key={t} x1="50" x2="540" y1={y(t)} y2={y(t)} />))}
           </g>
-          <g fontSize="11" fill="#6b7a90" fontFamily="monospace">
+          <g fontSize="12" fill="#6b7a90" fontFamily="monospace">
             {ticks.map((t) => (<text key={t} x="6" y={y(t) + 4}>{fmt(t)}</text>))}
             {PROJECTION_AGES.map((a, i) => (<text key={a} x={44 + i * 80} y="222">{a}</text>))}
           </g>
