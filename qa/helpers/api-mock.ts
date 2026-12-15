@@ -189,7 +189,7 @@ export async function installApiMocks(
   });
 
   // ── Rate-projection widget ───────────────────────────────────────────────
-  await page.route('**/api/medsup-rates*', async (route) => {
+  await page.route('**/api/broker-unlock/supp-rates*', async (route) => {
     log.urls.push(route.request().url());
     // A DIFFERENT table from /api/rates: pm_medsup_rate_public, the age-banded
     // set behind the projection chart. The handler's ALLOWED_STATES decides
