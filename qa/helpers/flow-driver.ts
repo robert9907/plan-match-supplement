@@ -178,7 +178,10 @@ export async function driveToResults(
 
   await continueFromRates(page, persona);
 
-  if (!persona.oep) {
+  // Shoppers always walk Meds, Providers and Health. Only the unlocked broker
+  // view keeps the OEP shortcut straight to Results.
+  await page.waitForTimeout(500);
+  if (!page.url().includes('/results')) {
     await fillMeds(page, persona);
     await onScreen('meds', '/meds');
     await continueFromMeds(page, persona);

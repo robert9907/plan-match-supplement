@@ -37,7 +37,9 @@ export function RateProjection() {
   const initialAge = Math.min(Math.max(flow.age || 65, 65), 95);
 
   const onContinue = () => {
-    if (flow.isOep) {
+    // Shoppers always answer meds, doctors and health so the broker has them
+    // when he prepares quotes. Only the broker view keeps the OEP shortcut.
+    if (flow.brokerMode && flow.isOep) {
       navigate('/results');
     } else {
       navigate('/meds');

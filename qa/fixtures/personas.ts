@@ -3,7 +3,8 @@
 //
 // Chosen to cover the branches that change which disclosures are required:
 //
-//   oep-nc           Turning 65 → OEP. /rates skips Meds + Health straight to
+//   oep-nc           Turning 65 → OEP. The shopper view still walks Meds,
+//                    Providers + Health; only the broker view skips to
 //                    /results. Scores render "N/A"; the underwriting
 //                    disclosure must still appear, and GI-rights language is
 //                    the load-bearing disclosure on this path.
