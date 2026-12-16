@@ -25,13 +25,15 @@ export function ConsumerResults() {
   const navigate = useNavigate();
   const flow = useFlow();
   const app = flow.application;
-  const [scoring, setScoring] = useState<ScoringResult | null>(flow.scoring);
+  const [scoring, setScoring] = useState<ScoringResult | null>(flow.scoring && flow.scoring.isOep === flow.isOep ? flow.scoring : null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
 
   useEffect(() => {
-    if (flow.scoring) {
+    // The Health screen caches an underwritten score; an OEP shopper still
+    // needs the guaranteed-acceptance result, so only reuse a matching one.
+    if (flow.scoring && flow.scoring.isOep === flow.isOep) {
       setScoring(flow.scoring);
       return;
     }
@@ -127,7 +129,7 @@ export function ConsumerResults() {
 
   return (
     <Frame step={5}>
-      <BackRow onClick={() => navigate(flow.isOep ? '/rates' : '/health')} />
+      <BackRow onClick={() => navigate('/health')} />
       <div className="step-label">Step 5 of 5 · Your results</div>
       <h1 className="headline">
         Here's where you <em>stand.</em>
