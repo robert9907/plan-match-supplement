@@ -52,6 +52,12 @@ if (!ANALYTICS_KEY && typeof window !== 'undefined') {
 }
 
 const ENDPOINT = `${ANALYTICS_URL}/rest/v1/gh_analytics_events`;
+// BigQuery dual-write sink — this app's own same-origin route (Cloud Run),
+// which mirrors the event into BigQuery using the service's identity. Additive
+// and fire-and-forget: the Supabase write below is untouched and remains the
+// source of truth; a BigQuery failure must never block or slow the flow, and
+// its success/failure does not affect the Supabase result this function returns.
+const BQ_ENDPOINT = '/api/track-bq';
 
 // pageview / pm_step / pm_impression / pm_opened / pm_contacted / pm_enrolled
 // are the recognised event types. pm_completed intentionally omitted (see
@@ -303,6 +309,18 @@ export async function logPlanMatchEvent(
     device_type:
       (window.innerWidth || 0) <= 768 ? 'mobile' : (window.innerWidth || 0) <= 1024 ? 'tablet' : 'desktop',
   };
+
+  // Dual-write to BigQuery — same body, same-origin route, fire-and-forget.
+  // Not awaited and never throws into this function: the Supabase POST below is
+  // the authoritative result (and drives the dedup guard).
+  try {
+    void fetch(BQ_ENDPOINT, {
+      method: 'POST',
+      keepalive: true,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    }).catch(() => { /* swallow */ });
+  } catch { /* swallow */ }
 
   try {
     const res = await fetch(ENDPOINT, {
