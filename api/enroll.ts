@@ -445,41 +445,85 @@ function dobIso(p: EnrollPayload): string | null {
 }
 
 // ─── Traffic-source resolution (first touch) ─────────────────────────
-// The GH tracker on plan-match-prod classifies every visit
-// (gh_analytics_events.source: chatgpt / gemini / copilot / perplexity /
-// claude / google / bing / facebook / other / direct). Resolve this
-// visitor's earliest outside source via the gh_vid cookie (gh_sid
-// fallback) so the AgentBase lead carries it. Fail-open: any error or
-// timeout returns null and the lead is written exactly as before.
+// The GH tracker classifies every visit (gh_analytics_events.source:
+// chatgpt / gemini / copilot / perplexity / claude / google / bing /
+// facebook / other / direct). Resolve this visitor's earliest outside
+// source — preferring the gh_vid cookie, falling back to gh_sid — so the
+// AgentBase lead carries it.
+//
+// Re-homed to BigQuery (fourth-groove-488719-i8.plan_match_tracking) as the
+// analytics system of record; no Supabase/gateway dependency. Auth is the
+// Cloud Run runtime SA via the instance metadata server (no key). Fail-open:
+// any error, timeout, or incomplete job returns null and the lead is written
+// exactly as before.
 type TrafficSource = { source: string; referrer: string | null };
 
-async function resolveTrafficSource(p: EnrollPayload): Promise<TrafficSource | null> {
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) return null;
-  const base = url.replace(/\/$/, '');
-  const headers = { apikey: key, Authorization: `Bearer ${key}`, Accept: 'application/json' };
-  const lookups: Array<[string, string]> = [];
-  if (typeof p.ghVid === 'string' && p.ghVid) lookups.push(['visitor_id', p.ghVid]);
-  if (typeof p.ghSid === 'string' && p.ghSid) lookups.push(['session_id', p.ghSid]);
-  if (lookups.length === 0) return null;
+const BQ_PROJECT = process.env.BQ_PROJECT_ID || 'fourth-groove-488719-i8';
+const BQ_DATASET = process.env.BQ_DATASET || 'plan_match_tracking';
+const BQ_TABLE = process.env.BQ_TABLE || 'gh_analytics_events';
+
+async function bqAccessToken(signal: AbortSignal): Promise<string | null> {
   try {
-    for (const [col, val] of lookups) {
-      const q =
-        `${base}/rest/v1/gh_analytics_events?${col}=eq.${encodeURIComponent(val)}` +
-        `&source=not.in.(direct,plan-match)&dev_test=not.is.true` +
-        `&select=source,referrer&order=created_at.asc&limit=1`;
-      const r = await fetch(q, { headers, signal: AbortSignal.timeout(2500) });
-      if (!r.ok) continue;
-      const rows = (await r.json().catch(() => [])) as Array<{ source?: string | null; referrer?: string | null }>;
-      const row = Array.isArray(rows) ? rows[0] : undefined;
-      if (row?.source) return { source: row.source, referrer: row.referrer || null };
-    }
+    const r = await fetch(
+      'http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token',
+      { headers: { 'Metadata-Flavor': 'Google' }, signal },
+    );
+    if (!r.ok) return null;
+    const j = (await r.json()) as { access_token?: string };
+    return j.access_token ?? null;
+  } catch {
+    return null;
+  }
+}
+
+async function resolveTrafficSource(p: EnrollPayload): Promise<TrafficSource | null> {
+  const vid = typeof p.ghVid === 'string' ? p.ghVid : '';
+  const sid = typeof p.ghSid === 'string' ? p.ghSid : '';
+  if (!vid && !sid) return null;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 2500);
+  try {
+    const token = await bqAccessToken(ctrl.signal);
+    if (!token) return null;
+    // One query: prefer gh_vid matches (visitor_id=@vid DESC), then earliest
+    // outside source. An empty @vid/@sid simply matches no rows.
+    const query =
+      `SELECT source, referrer FROM \`${BQ_PROJECT}.${BQ_DATASET}.${BQ_TABLE}\` ` +
+      `WHERE (visitor_id = @vid OR session_id = @sid) ` +
+      `AND source NOT IN ('direct','plan-match') AND dev_test IS NOT TRUE ` +
+      `ORDER BY (visitor_id = @vid) DESC, created_at ASC LIMIT 1`;
+    const body = {
+      useLegacySql: false,
+      timeoutMs: 2000,
+      query,
+      parameterMode: 'NAMED',
+      queryParameters: [
+        { name: 'vid', parameterType: { type: 'STRING' }, parameterValue: { value: vid } },
+        { name: 'sid', parameterType: { type: 'STRING' }, parameterValue: { value: sid } },
+      ],
+    };
+    const r = await fetch(`https://bigquery.googleapis.com/bigquery/v2/projects/${BQ_PROJECT}/queries`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: ctrl.signal,
+    });
+    if (!r.ok) return null;
+    const j = (await r.json().catch(() => null)) as
+      | { jobComplete?: boolean; rows?: Array<{ f?: Array<{ v?: string | null }> }> }
+      | null;
+    if (!j || !j.jobComplete || !Array.isArray(j.rows) || j.rows.length === 0) return null;
+    const cells = j.rows[0].f;
+    const source = cells?.[0]?.v ?? null;
+    const referrer = cells?.[1]?.v ?? null;
+    if (source) return { source, referrer: referrer || null };
     // No outside source on record — leave it unknown rather than guess.
     return null;
   } catch (err) {
-    console.warn('[enroll] traffic source lookup failed (fail-open)', (err as Error)?.message);
+    console.warn('[enroll] traffic source lookup (BigQuery) failed (fail-open)', (err as Error)?.message);
     return null;
+  } finally {
+    clearTimeout(timer);
   }
 }
 
