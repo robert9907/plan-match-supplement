@@ -25,7 +25,7 @@ const REDIRECTS = new Map(vercel.redirects.map((r) => [r.source, r]));
 const HEADERS = vercel.headers.find((h) => h.source === '/(.*)')?.headers ?? [];
 
 // Same set Vercel exposes: api/<name>.ts, never api/_lib/*.
-const API_NAMES = new Set(['enroll', 'medsup-rates', 'rates', 'scan-label', 'scan-mbi']);
+const API_NAMES = new Set(['enroll', 'medsup-rates', 'rates', 'scan-label', 'scan-mbi', 'track-bq']);
 const handlers = new Map();
 async function loadHandler(name) {
   if (!handlers.has(name)) {
