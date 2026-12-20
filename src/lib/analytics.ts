@@ -33,11 +33,10 @@ import { cp } from './funnelTracking';
 
 const PRODUCT = 'supplement';
 
-// Hardcoded to plan-match-prod rather than reading VITE_SUPABASE_URL —
-// a misconfigured env var pointing this app at a different Supabase
-// project would silently misroute analytics to one where
-// gh_analytics_events doesn't exist.
-const ANALYTICS_URL = 'https://rpcbrkmvalvdmroqzpaq.supabase.co';
+// Reads VITE_SUPABASE_URL so the analytics endpoint follows the configured
+// Supabase project (the DB migration), falling back to plan-match-prod when
+// the env var is unset.
+const ANALYTICS_URL = import.meta.env.VITE_SUPABASE_URL || 'https://rpcbrkmvalvdmroqzpaq.supabase.co';
 
 // Anon key must be valid for plan-match-prod. Reads whichever browser env
 // name is configured; either works.
