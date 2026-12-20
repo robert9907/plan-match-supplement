@@ -7,6 +7,8 @@ steps:
       - -f
       - Dockerfile.gcp
       - --build-arg
+      - VITE_SUPABASE_URL=${_VURL}
+      - --build-arg
       - VITE_SUPABASE_ANON_KEY=${_VKEY}
       - -t
       - us-east1-docker.pkg.dev/pivotal-surfer-513601-a1/agentbase/plan-match-supplement:${_TAG}
@@ -14,7 +16,8 @@ steps:
 images:
   - us-east1-docker.pkg.dev/pivotal-surfer-513601-a1/agentbase/plan-match-supplement:${_TAG}
 substitutions:
-  _VKEY: sb_publishable_E4D8TEBQYk6qBDd1Yh9JRg_MU6D-IwZ
+  _VURL: https://plan-match-data-api-640236353459.us-east1.run.app
+  _VKEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InBtLWdjcC0yMDI2LTEyIn0.eyJyb2xlIjoiYW5vbiIsImlzcyI6InBtLWdjcCIsImlhdCI6MTc5NzYzNTA4NiwiZXhwIjoyMTEyOTk1MDg2fQ.h1070VoXyC3DHbHBHVzBfopLXDoxMvlR6Yl2rnZq6os
   _TAG: manual
 options:
   logging: CLOUD_LOGGING_ONLY
