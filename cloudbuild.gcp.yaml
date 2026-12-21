@@ -17,7 +17,7 @@ images:
   - us-east1-docker.pkg.dev/pivotal-surfer-513601-a1/agentbase/plan-match-supplement:${_TAG}
 substitutions:
   _VURL: https://plan-match-data-api-xdkbftnryq-ue.a.run.app
-  _VKEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InBtLWdjcC0yMDI2LTEyIn0.eyJyb2xlIjoiYW5vbiIsImlzcyI6InBtLWdjcCIsImlhdCI6MTc5NzYzNTA4NiwiZXhwIjoyMTEyOTk1MDg2fQ.h1070VoXyC3DHbHBHVzBfopLXDoxMvlR6Yl2rnZq6os
+  _VKEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InBtLWdjcC0yMDI3LTAxIn0.eyJyb2xlIjoiYW5vbiIsImlzcyI6InBtLWdjcCIsImlhdCI6MTc5NzcyNDgwMCwiZXhwIjoyMTEzMDg0ODAwfQ.h8TQPSVLMfcWIG4Iwnk26JAlUDMWl32blVjTbHKsDYc
   _TAG: manual
 options:
   logging: CLOUD_LOGGING_ONLY
