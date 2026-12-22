@@ -1,5 +1,6 @@
-// analytics.ts — Plan Match Supplement browser tracker (writes to
-// gh_analytics_events on plan-match-prod). Ported from
+// analytics.ts — Plan Match Supplement browser tracker (writes to BigQuery via
+// the same-origin /api/track-bq route; the legacy gh_analytics_events gateway
+// POST was removed). Ported from
 // robert9907/plan-match apps/web/src/lib/analytics.js so cross-subdomain
 // visitors resolve to one visitor in stats. Mirrors robert9907/
 // plan-match-aca src/lib/analytics.ts byte-for-byte apart from the
@@ -33,30 +34,10 @@ import { cp } from './funnelTracking';
 
 const PRODUCT = 'supplement';
 
-// Reads VITE_SUPABASE_URL so the analytics endpoint follows the configured
-// Supabase project (the DB migration), falling back to plan-match-prod when
-// the env var is unset.
-const ANALYTICS_URL = import.meta.env.VITE_SUPABASE_URL || 'https://rpcbrkmvalvdmroqzpaq.supabase.co';
-
-// Anon key must be valid for plan-match-prod. Reads whichever browser env
-// name is configured; either works.
-const ANALYTICS_KEY =
-  (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined) ||
-  (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) ||
-  '';
-
-if (!ANALYTICS_KEY && typeof window !== 'undefined') {
-  console.error(
-    '[analytics] VITE_SUPABASE_ANON_KEY (or _PUBLISHABLE_KEY) missing — pm_* events will 401'
-  );
-}
-
-const ENDPOINT = `${ANALYTICS_URL}/rest/v1/gh_analytics_events`;
-// BigQuery dual-write sink — this app's own same-origin route (Cloud Run),
-// which mirrors the event into BigQuery using the service's identity. Additive
-// and fire-and-forget: the Supabase write below is untouched and remains the
-// source of truth; a BigQuery failure must never block or slow the flow, and
-// its success/failure does not affect the Supabase result this function returns.
+// Analytics sink — this app's own same-origin route (Cloud Run), which writes
+// the event into BigQuery using the service's identity. This is the single
+// sink: the legacy gh_analytics_events gateway POST was removed, so a failure
+// here must never block or slow the flow (it stays fire-and-forget).
 const BQ_ENDPOINT = '/api/track-bq';
 
 // pageview / pm_step / pm_impression / pm_opened / pm_contacted / pm_enrolled
@@ -268,16 +249,6 @@ export async function logPlanMatchEvent(
     console.warn(`[analytics] unknown pm event: ${eventType}`);
     return false;
   }
-  // Bail before the fetch when we know the key is missing — otherwise every
-  // event is a guaranteed 401 that clutters the network tab and gets
-  // reported as a mystery failure. The module-load console.error already
-  // announced the missing key; this line prevents the follow-on noise and
-  // keeps the failure legible.
-  if (!ANALYTICS_KEY) {
-    warnSuppressed('VITE_SUPABASE_ANON_KEY / _PUBLISHABLE_KEY missing at build time — set the env var in Vercel and redeploy');
-    return false;
-  }
-
   // product tag is forced onto every event so a server-side count over
   // meta->>product answers "how many supplement events" correctly
   // regardless of whether the caller remembered to include it.
@@ -310,9 +281,11 @@ export async function logPlanMatchEvent(
       (window.innerWidth || 0) <= 768 ? 'mobile' : (window.innerWidth || 0) <= 1024 ? 'tablet' : 'desktop',
   };
 
-  // Dual-write to BigQuery — same body, same-origin route, fire-and-forget.
-  // Not awaited and never throws into this function: the Supabase POST below is
-  // the authoritative result (and drives the dedup guard).
+  // Write to BigQuery via this app's same-origin route — the single sink now
+  // that the gh_analytics_events gateway POST is gone. Fire-and-forget, never
+  // awaited and never throws into this function: a BigQuery outage must not
+  // block or slow the flow. The dedup guard keys off a true return, so we
+  // report success once the event has been dispatched.
   try {
     void fetch(BQ_ENDPOINT, {
       method: 'POST',
@@ -322,30 +295,7 @@ export async function logPlanMatchEvent(
     }).catch(() => { /* swallow */ });
   } catch { /* swallow */ }
 
-  try {
-    const res = await fetch(ENDPOINT, {
-      method: 'POST',
-      keepalive: true,
-      headers: {
-        'Content-Type': 'application/json',
-        apikey: ANALYTICS_KEY,
-        Authorization: 'Bearer ' + ANALYTICS_KEY,
-        Prefer: 'return=minimal',
-      },
-      body: JSON.stringify(body),
-    });
-    if (!res.ok) {
-      // 401 is the diagnostic case for a wrong / missing key at the server;
-      // 5xx is Supabase / network flakes. Either way, sendOnce sees false
-      // and leaves the persistent guard clear so the next load retries.
-      warnSuppressed(`analytics POST failed: ${res.status} ${res.statusText}`);
-      return false;
-    }
-    return true;
-  } catch (err) {
-    warnSuppressed(`analytics POST threw: ${err instanceof Error ? err.message : String(err)}`);
-    return false;
-  }
+  return true;
 }
 
 // First-load pageview on the supplement subdomain. Fires once from
